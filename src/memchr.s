@@ -150,8 +150,7 @@ _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate
     .section	.rodata.cst16,"aM",@progbits,16
     .p2align	4, 0x0
 .LCPI3_0:
-    .quad	1
-    .quad	1
+    .quad 1, 1
 .LCPI3_1:
     .zero	16,85
 .LCPI3_2:
@@ -993,44 +992,13 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     .section	.rodata.cst16,"aM",@progbits,16
     .p2align	4, 0x0
 .LCPI8_0:
-    .long	1
-    .long	0
-    .long	0
-    .long	0
+    .long 1, 0, 0, 0
 .LCPI8_1:
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	0
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
+    .byte 255, 255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255, 255, 255, 255
+    .byte 255
 .LCPI8_2:
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	0
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
-    .byte	255
+    .byte 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255, 255, 255
+    .byte 255
     .section	.rodata.cst4,"aM",@progbits,4
     .p2align	2, 0x0
 .LCPI8_3:
