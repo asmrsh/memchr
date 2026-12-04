@@ -98,11 +98,49 @@
     retq
 .endm
 
-# Step to the next 64-byte chunk while its start is within bounds.
-.macro mc_next64 cursor, last, loop
-    addq $64, \cursor
+# Step to the next chunk while its start is within bounds.
+.macro mc_next_chunk cursor, last, loop, step=64
+    addq $\step, \cursor
     cmpq \last, \cursor
     jbe \loop
+.endm
+
+# Initialize the lane index before scanning the extracted mask.
+.macro mc_mask_index vector, mask, index
+    pmovmskb \vector, \mask
+    movl $32, \index
+    rep bsfl \mask, \index
+.endm
+
+# Keep the AVX comparison mask and branch on matching lanes.
+.macro mc_avx_jmatch vector, mask, target
+    vpmovmskb \vector, \mask
+    testl \mask, \mask
+    jne \target
+.endm
+
+.macro mc_avx_jmiss vector, mask, target
+    vpmovmskb \vector, \mask
+    testl \mask, \mask
+    je \target
+.endm
+
+# Require that the intersection of the two byte flags is exactly one.
+.macro mc_check_flags a, b, miss
+    andb \a, \b
+    cmpb $1, \b
+    jne \miss
+.endm
+
+# Compare an aligned or unaligned input vector against the broadcast needle.
+.macro mc_eq_aligned address, needle, result
+    movdqa \address, \result
+    pcmpeqb \needle, \result
+.endm
+
+.macro mc_eq_unaligned address, needle, result
+    movdqu \address, \result
+    pcmpeqb \needle, \result
 .endm
 
     .att_syntax
@@ -329,9 +367,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     setae	%r9b
     cmpq	%rsi, %rax
     setbe	%al
-    andb	%r9b, %al
-    cmpb	$1, %al
-    jne	.LBB3_15
+    mc_check_flags %r9b, %al, .LBB3_15
     leaq	-64(%rdi), %rax
     movdqa	.LCPI3_1(%rip), %xmm1
     movdqa	.LCPI3_2(%rip), %xmm2
@@ -339,17 +375,13 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     pxor	%xmm4, %xmm4
     .p2align	4
 .LBB3_14:
-    movdqa	(%rcx), %xmm5
-    pcmpeqb	%xmm0, %xmm5
+    mc_eq_aligned (%rcx), %xmm0, %xmm5
     pmovmskb	%xmm5, %esi
-    movdqa	16(%rcx), %xmm5
-    pcmpeqb	%xmm0, %xmm5
+    mc_eq_aligned 16(%rcx), %xmm0, %xmm5
     pmovmskb	%xmm5, %r9d
-    movdqa	32(%rcx), %xmm5
-    pcmpeqb	%xmm0, %xmm5
+    mc_eq_aligned 32(%rcx), %xmm0, %xmm5
     pmovmskb	%xmm5, %r10d
-    movdqa	48(%rcx), %xmm5
-    pcmpeqb	%xmm0, %xmm5
+    mc_eq_aligned 48(%rcx), %xmm0, %xmm5
     pmovmskb	%xmm5, %r11d
     movd	%esi, %xmm5
     pinsrw	$1, %r9d, %xmm5
@@ -375,15 +407,14 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     psadbw	%xmm4, %xmm5
     movd	%xmm5, %esi
     addq	%rsi, %r8
-    mc_next64 %rcx, %rax, .LBB3_14
+    mc_next_chunk %rcx, %rax, .LBB3_14
 .LBB3_15:
     leaq	-16(%rdi), %rax
     cmpq	%rax, %rcx
     ja	.LBB3_17
     .p2align	4
 .LBB3_32:
-    movdqu	(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rcx), %xmm0, %xmm1
     pmovmskb	%xmm1, %esi
     movl	%esi, %r9d
     shrl	%r9d
@@ -403,9 +434,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     addl	%r9d, %esi
     movzbl	%sil, %esi
     addq	%rsi, %r8
-    addq	$16, %rcx
-    cmpq	%rax, %rcx
-    jbe	.LBB3_32
+    mc_next_chunk %rcx, %rax, .LBB3_32, 16
 .LBB3_17:
     cmpq	%rdi, %rcx
     jae	.LBB3_18
@@ -501,8 +530,7 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     retq
 .LBB4_5:
     mc_splat_byte %edx, %xmm0
-    movdqu	(%rdi), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdi), %xmm0, %xmm1
     mc_jmiss %xmm1, %ecx, .LBB4_7
     rep		bsfl	%ecx, %ecx
     addq	%rdi, %rcx
@@ -523,9 +551,7 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     setae	%r9b
     cmpq	%rsi, %r8
     setbe	%sil
-    andb	%r9b, %sil
-    cmpb	$1, %sil
-    jne	.LBB4_9
+    mc_check_flags %r9b, %sil, .LBB4_9
     leaq	-64(%rdx), %rsi
     .p2align	4
 .LBB4_18:
@@ -533,24 +559,20 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     mc_eq2_aligned 32(%rcx), 48(%rcx), %xmm0, %xmm2, %xmm1
     mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %r8d, .LBB4_19
-    mc_next64 %rcx, %rsi, .LBB4_18
+    mc_next_chunk %rcx, %rsi, .LBB4_18
 .LBB4_9:
     leaq	-16(%rdx), %rsi
     cmpq	%rsi, %rcx
     ja	.LBB4_11
     .p2align	4
 .LBB4_15:
-    movdqu	(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rcx), %xmm0, %xmm1
     mc_jmatch %xmm1, %r8d, .LBB4_16
-    addq	$16, %rcx
-    cmpq	%rsi, %rcx
-    jbe	.LBB4_15
+    mc_next_chunk %rcx, %rsi, .LBB4_15, 16
 .LBB4_11:
     cmpq	%rdx, %rcx
     jae	.LBB4_27
-    movdqu	-16(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned -16(%rdx), %xmm0, %xmm1
     mc_jmiss %xmm1, %ecx, .LBB4_27
     movl	$32, %eax
     rep		bsfl	%ecx, %eax
@@ -572,9 +594,7 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     mc_return_offset %rcx, %rdi, %rax
 .LBB4_22:
     addq	$48, %rcx
-    pmovmskb	%xmm1, %eax
-    movl	$32, %edx
-    rep		bsfl	%eax, %edx
+    mc_mask_index %xmm1, %eax, %edx
     mc_return_offset %rcx, %rdi, %rdx
 .Lfunc_end4:
     gas_rust_size memchr_find, .Lfunc_end4
@@ -605,8 +625,7 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     mc_splat_byte %edx, %xmm0
     mc_splat_byte %ecx, %xmm1
     movdqu	(%rdi), %xmm2
-    movdqa	%xmm2, %xmm3
-    pcmpeqb	%xmm0, %xmm3
+    mc_eq_aligned %xmm2, %xmm0, %xmm3
     pcmpeqb	%xmm1, %xmm2
     por	%xmm3, %xmm2
     mc_jmiss %xmm2, %ecx, .LBB5_10
@@ -629,9 +648,7 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     setae	%r9b
     cmpq	%rsi, %r8
     setbe	%sil
-    andb	%r9b, %sil
-    cmpb	$1, %sil
-    jne	.LBB5_12
+    mc_check_flags %r9b, %sil, .LBB5_12
     leaq	-32(%rdx), %rsi
     .p2align	4
 .LBB5_22:
@@ -642,9 +659,7 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     pcmpeqb	%xmm1, %xmm2
     mc_merge4 %xmm5, %xmm3, %xmm2, %xmm4, %xmm6, %xmm7
     mc_jmatch %xmm7, %r8d, .LBB5_23
-    addq	$32, %rcx
-    cmpq	%rsi, %rcx
-    jbe	.LBB5_22
+    mc_next_chunk %rcx, %rsi, .LBB5_22, 32
 .LBB5_12:
     leaq	-16(%rdx), %r8
     cmpq	%r8, %rcx
@@ -652,14 +667,11 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     .p2align	4
 .LBB5_18:
     movdqu	(%rcx), %xmm2
-    movdqa	%xmm2, %xmm3
-    pcmpeqb	%xmm0, %xmm3
+    mc_eq_aligned %xmm2, %xmm0, %xmm3
     pcmpeqb	%xmm1, %xmm2
     por	%xmm3, %xmm2
     mc_jmatch %xmm2, %esi, .LBB5_19
-    addq	$16, %rcx
-    cmpq	%r8, %rcx
-    jbe	.LBB5_18
+    mc_next_chunk %rcx, %r8, .LBB5_18, 16
 .LBB5_14:
     cmpq	%rdx, %rcx
     jae	.LBB5_6
@@ -686,9 +698,7 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
 .LBB5_24:
     addq	$16, %rcx
     por	%xmm2, %xmm3
-    pmovmskb	%xmm3, %eax
-    movl	$32, %r8d
-    rep		bsfl	%eax, %r8d
+    mc_mask_index %xmm3, %eax, %r8d
     mc_return_offset %r8, %rdi, %rcx
 .Lfunc_end5:
     gas_rust_size memchr_find2, .Lfunc_end5
@@ -746,22 +756,16 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     setae	%r9b
     cmpq	%rsi, %r8
     setbe	%sil
-    andb	%r9b, %sil
-    cmpb	$1, %sil
-    jne	.LBB6_13
+    mc_check_flags %r9b, %sil, .LBB6_13
     leaq	-32(%rdx), %rsi
     .p2align	4
 .LBB6_23:
     movdqa	(%rcx), %xmm6
     movdqa	16(%rcx), %xmm3
-    movdqa	%xmm0, %xmm7
-    pcmpeqb	%xmm6, %xmm7
-    movdqa	%xmm0, %xmm4
-    pcmpeqb	%xmm3, %xmm4
-    movdqa	%xmm1, %xmm8
-    pcmpeqb	%xmm6, %xmm8
-    movdqa	%xmm1, %xmm5
-    pcmpeqb	%xmm3, %xmm5
+    mc_eq_aligned %xmm0, %xmm6, %xmm7
+    mc_eq_aligned %xmm0, %xmm3, %xmm4
+    mc_eq_aligned %xmm1, %xmm6, %xmm8
+    mc_eq_aligned %xmm1, %xmm3, %xmm5
     pcmpeqb	%xmm2, %xmm6
     pcmpeqb	%xmm2, %xmm3
     mc_merge4 %xmm6, %xmm3, %xmm4, %xmm7, %xmm9, %xmm10
@@ -769,9 +773,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     por	%xmm8, %xmm9
     por	%xmm10, %xmm9
     mc_jmatch %xmm9, %r8d, .LBB6_24
-    addq	$32, %rcx
-    cmpq	%rsi, %rcx
-    jbe	.LBB6_23
+    mc_next_chunk %rcx, %rsi, .LBB6_23, 32
 .LBB6_13:
     leaq	-16(%rdx), %r9
     cmpq	%r9, %rcx
@@ -784,9 +786,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     pcmpeqb	%xmm2, %xmm3
     por	%xmm5, %xmm3
     mc_jmatch %xmm3, %esi, .LBB6_20
-    addq	$16, %rcx
-    cmpq	%r9, %rcx
-    jbe	.LBB6_19
+    mc_next_chunk %rcx, %r9, .LBB6_19, 16
 .LBB6_15:
     cmpq	%rdx, %rcx
     jae	.LBB6_7
@@ -817,9 +817,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     addq	$16, %rcx
     por	%xmm5, %xmm4
     por	%xmm4, %xmm3
-    pmovmskb	%xmm3, %eax
-    movl	$32, %r9d
-    rep		bsfl	%eax, %r9d
+    mc_mask_index %xmm3, %eax, %r9d
     mc_return_offset %r9, %rdi, %rcx
 .Lfunc_end6:
     gas_rust_size memchr_find3, .Lfunc_end6
@@ -851,9 +849,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     retq
 .LBB7_2:
     vpcmpeqb	(%rdi), %ymm0, %ymm1
-    vpmovmskb	%ymm1, %ecx
-    testl	%ecx, %ecx
-    jne	.LBB7_3
+    mc_avx_jmatch %ymm1, %ecx, .LBB7_3
     movl	%edi, %ecx
     andl	$31, %ecx
     movl	$32, %edx
@@ -866,9 +862,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     addq	$-128, %rsi
     cmpq	%rsi, %rdx
     setle	%dl
-    andb	%r9b, %dl
-    cmpb	$1, %dl
-    jne	.LBB7_6
+    mc_check_flags %r9b, %dl, .LBB7_6
     leaq	-128(%r8), %rdx
     .p2align	4
 .LBB7_15:
@@ -879,9 +873,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     vpor	%ymm3, %ymm4, %ymm5
     vpor	%ymm1, %ymm2, %ymm6
     vpor	%ymm5, %ymm6, %ymm5
-    vpmovmskb	%ymm5, %esi
-    testl	%esi, %esi
-    jne	.LBB7_16
+    mc_avx_jmatch %ymm5, %esi, .LBB7_16
     subq	$-128, %rcx
     cmpq	%rdx, %rcx
     jbe	.LBB7_15
@@ -892,19 +884,13 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     .p2align	4
 .LBB7_12:
     vpcmpeqb	(%rcx), %ymm0, %ymm1
-    vpmovmskb	%ymm1, %esi
-    testl	%esi, %esi
-    jne	.LBB7_13
-    addq	$32, %rcx
-    cmpq	%rdx, %rcx
-    jbe	.LBB7_12
+    mc_avx_jmatch %ymm1, %esi, .LBB7_13
+    mc_next_chunk %rcx, %rdx, .LBB7_12, 32
 .LBB7_8:
     cmpq	%r8, %rcx
     jae	.LBB7_35
     vpcmpeqb	-32(%r8), %ymm0, %ymm0
-    vpmovmskb	%ymm0, %ecx
-    testl	%ecx, %ecx
-    je	.LBB7_35
+    mc_avx_jmiss %ymm0, %ecx, .LBB7_35
     movl	$32, %eax
     rep		bsfl	%ecx, %eax
     leaq	(%r8,%rax), %rcx
@@ -916,9 +902,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     retq
 .LBB7_26:
     vpcmpeqb	(%rdi), %xmm0, %xmm1
-    vpmovmskb	%xmm1, %ecx
-    testl	%ecx, %ecx
-    je	.LBB7_27
+    mc_avx_jmiss %xmm1, %ecx, .LBB7_27
 .LBB7_3:
     rep		bsfl	%ecx, %ecx
     addq	%rdi, %rcx
@@ -941,19 +925,13 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     .p2align	4
 .LBB7_29:
     vpcmpeqb	(%rcx), %xmm0, %xmm1
-    vpmovmskb	%xmm1, %esi
-    testl	%esi, %esi
-    jne	.LBB7_13
-    addq	$16, %rcx
-    cmpq	%rdx, %rcx
-    jbe	.LBB7_29
+    mc_avx_jmatch %xmm1, %esi, .LBB7_13
+    mc_next_chunk %rcx, %rdx, .LBB7_29, 16
 .LBB7_31:
     cmpq	%r8, %rcx
     jae	.LBB7_35
     vpcmpeqb	-16(%r8), %xmm0, %xmm0
-    vpmovmskb	%xmm0, %ecx
-    testl	%ecx, %ecx
-    je	.LBB7_35
+    mc_avx_jmiss %xmm0, %ecx, .LBB7_35
     movl	$32, %eax
     rep		bsfl	%ecx, %eax
     leaq	(%r8,%rax), %rcx
@@ -970,18 +948,12 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     vzeroupper
     retq
 .LBB7_16:
-    vpmovmskb	%ymm4, %eax
-    testl	%eax, %eax
-    jne	.LBB7_21
-    vpmovmskb	%ymm3, %eax
-    testl	%eax, %eax
-    je	.LBB7_18
+    mc_avx_jmatch %ymm4, %eax, .LBB7_21
+    mc_avx_jmiss %ymm3, %eax, .LBB7_18
     addq	$32, %rcx
     jmp	.LBB7_21
 .LBB7_18:
-    vpmovmskb	%ymm2, %eax
-    testl	%eax, %eax
-    je	.LBB7_19
+    mc_avx_jmiss %ymm2, %eax, .LBB7_19
     addq	$64, %rcx
 .LBB7_21:
     rep		bsfl	%eax, %eax
@@ -1642,8 +1614,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     jmp	.LBB9_24
 .LBB9_2:
     mc_splat_byte %edx, %xmm0
-    movdqu	-16(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned -16(%rcx), %xmm0, %xmm1
     mc_jmiss %xmm1, %edx, .LBB9_5
     addq	$-16, %rcx
 .LBB9_4:
@@ -1663,9 +1634,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     setae	%cl
     cmpq	$64, %rdx
     setae	%sil
-    andb	%cl, %sil
-    cmpb	$1, %sil
-    jne	.LBB9_6
+    mc_check_flags %cl, %sil, .LBB9_6
     .p2align	4
 .LBB9_12:
     leaq	-64(%rdx), %rcx
@@ -1692,8 +1661,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
 .LBB9_8:
     testq	%rcx, %rcx
     jle	.LBB9_25
-    movdqu	(%rdi), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdi), %xmm0, %xmm1
     mc_jmiss %xmm1, %ecx, .LBB9_25
     bsrl	%ecx, %esi
     addq	%rdi, %rsi
@@ -1833,8 +1801,7 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     retq
 .LBB15_6:
     mc_splat_byte %edi, %xmm0
-    movdqu	(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdx), %xmm0, %xmm1
     mc_jmiss %xmm1, %esi, .LBB15_9
 .LBB15_7:
     rep		bsfl	%esi, %eax
@@ -1850,33 +1817,27 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     leaq	-64(%rcx), %rax
     cmpq	%rax, %rdx
     setbe	%dil
-    andb	%sil, %dil
-    cmpb	$1, %dil
-    jne	.LBB15_12
+    mc_check_flags %sil, %dil, .LBB15_12
     .p2align	4
 .LBB15_10:
     mc_eq2_aligned (%rdx), 16(%rdx), %xmm0, %xmm4, %xmm3
     mc_eq2_aligned 32(%rdx), 48(%rdx), %xmm0, %xmm2, %xmm1
     mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %esi, .LBB15_18
-    mc_next64 %rdx, %rax, .LBB15_10
+    mc_next_chunk %rdx, %rax, .LBB15_10
 .LBB15_12:
     leaq	-16(%rcx), %rax
     cmpq	%rax, %rdx
     ja	.LBB15_15
     .p2align	4
 .LBB15_13:
-    movdqu	(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdx), %xmm0, %xmm1
     mc_jmatch %xmm1, %esi, .LBB15_7
-    addq	$16, %rdx
-    cmpq	%rax, %rdx
-    jbe	.LBB15_13
+    mc_next_chunk %rdx, %rax, .LBB15_13, 16
 .LBB15_15:
     cmpq	%rcx, %rdx
     jae	.LBB15_17
-    movdqu	-16(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned -16(%rcx), %xmm0, %xmm1
     pmovmskb	%xmm1, %edx
     xorl	%eax, %eax
     testl	%edx, %edx
@@ -1911,9 +1872,7 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     retq
 .LBB15_24:
     addq	$48, %rdx
-    pmovmskb	%xmm1, %eax
-    movl	$32, %ecx
-    rep		bsfl	%eax, %ecx
+    mc_mask_index %xmm1, %eax, %ecx
     addq	%rcx, %rdx
     movl	$1, %eax
     retq
@@ -1945,8 +1904,7 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     retq
 .LBB16_6:
     mc_splat_byte %edi, %xmm0
-    movdqu	(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdx), %xmm0, %xmm1
     mc_jmiss %xmm1, %esi, .LBB16_9
 .LBB16_7:
     rep		bsfl	%esi, %eax
@@ -1962,33 +1920,27 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     leaq	-64(%rcx), %rax
     cmpq	%rax, %rdx
     setbe	%dil
-    andb	%sil, %dil
-    cmpb	$1, %dil
-    jne	.LBB16_12
+    mc_check_flags %sil, %dil, .LBB16_12
     .p2align	4
 .LBB16_10:
     mc_eq2_aligned (%rdx), 16(%rdx), %xmm0, %xmm4, %xmm3
     mc_eq2_aligned 32(%rdx), 48(%rdx), %xmm0, %xmm2, %xmm1
     mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %esi, .LBB16_18
-    mc_next64 %rdx, %rax, .LBB16_10
+    mc_next_chunk %rdx, %rax, .LBB16_10
 .LBB16_12:
     leaq	-16(%rcx), %rax
     cmpq	%rax, %rdx
     ja	.LBB16_15
     .p2align	4
 .LBB16_13:
-    movdqu	(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned (%rdx), %xmm0, %xmm1
     mc_jmatch %xmm1, %esi, .LBB16_7
-    addq	$16, %rdx
-    cmpq	%rax, %rdx
-    jbe	.LBB16_13
+    mc_next_chunk %rdx, %rax, .LBB16_13, 16
 .LBB16_15:
     cmpq	%rcx, %rdx
     jae	.LBB16_17
-    movdqu	-16(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
+    mc_eq_unaligned -16(%rcx), %xmm0, %xmm1
     pmovmskb	%xmm1, %edx
     xorl	%eax, %eax
     testl	%edx, %edx
@@ -2023,9 +1975,7 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     retq
 .LBB16_24:
     addq	$48, %rdx
-    pmovmskb	%xmm1, %eax
-    movl	$32, %ecx
-    rep		bsfl	%eax, %ecx
+    mc_mask_index %xmm1, %eax, %ecx
     addq	%rcx, %rdx
     movl	$1, %eax
     retq
@@ -2336,9 +2286,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
 .LBB18_52:
     mc_pair_mask "(%rbx,%r12)", "(%rbx,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmatch %xmm3, %edx, .LBB18_70
-    addq	$16, %rbx
-    cmpq	%r11, %rbx
-    jbe	.LBB18_52
+    mc_next_chunk %rbx, %r11, .LBB18_52, 16
 .LBB18_54:
     cmpq	%rcx, %rbx
     jae	.LBB18_58
@@ -2467,9 +2415,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
 .LBB19_7:
     mc_pair_mask "(%rdi,%r8)", "(%rdi,%r9)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmatch %xmm3, %r10d, .LBB19_12
-    addq	$16, %rdi
-    cmpq	%rax, %rdi
-    jbe	.LBB19_7
+    mc_next_chunk %rdi, %rax, .LBB19_7, 16
     cmpq	%rdx, %rdi
     jae	.LBB19_36
     mc_pair_mask "(%rax,%r8)", "(%rax,%r9)", %xmm1, %xmm0, %xmm2, %xmm3
@@ -2570,9 +2516,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     notq	%r14
     testq	%r11, %r14
     jne	.LBB19_31
-    addq	$16, %r9
-    cmpq	%rdx, %r9
-    jbe	.LBB19_28
+    mc_next_chunk %r9, %rdx, .LBB19_28, 16
 .LBB19_31:
     cmpq	%r10, %r9
     jae	.LBB19_36

@@ -79,7 +79,10 @@ def main() -> None:
              "--only-rule", "mc_splat_byte", "--only-rule", "mc_jmatch",
              "--only-rule", "mc_jmiss", "--only-rule", "mc_eq2_aligned",
              "--only-rule", "mc_pair_mask", "--only-rule", "mc_merge4",
-             "--only-rule", "mc_return_offset", "--only-rule", "mc_next64"],
+             "--only-rule", "mc_return_offset", "--only-rule", "mc_next_chunk",
+             "--only-rule", "mc_mask_index", "--only-rule", "mc_avx_jmatch",
+             "--only-rule", "mc_avx_jmiss", "--only-rule", "mc_check_flags",
+             "--only-rule", "mc_eq_aligned", "--only-rule", "mc_eq_unaligned"],
             check=True,
         )
         subprocess.run([*command, "--rust-call-aliases", "--only-rule", "rust_call_aliases"], check=True)

@@ -54,9 +54,47 @@
     retq
 .endm
 
-# Step to the next 64-byte chunk while its start is within bounds.
-.macro mc_next64 cursor, last, loop
-    addq $64, \cursor
+# Step to the next chunk while its start is within bounds.
+.macro mc_next_chunk cursor, last, loop, step=64
+    addq $\step, \cursor
     cmpq \last, \cursor
     jbe \loop
+.endm
+
+# Initialize the lane index before scanning the extracted mask.
+.macro mc_mask_index vector, mask, index
+    pmovmskb \vector, \mask
+    movl $32, \index
+    rep bsfl \mask, \index
+.endm
+
+# Keep the AVX comparison mask and branch on matching lanes.
+.macro mc_avx_jmatch vector, mask, target
+    vpmovmskb \vector, \mask
+    testl \mask, \mask
+    jne \target
+.endm
+
+.macro mc_avx_jmiss vector, mask, target
+    vpmovmskb \vector, \mask
+    testl \mask, \mask
+    je \target
+.endm
+
+# Require that the intersection of the two byte flags is exactly one.
+.macro mc_check_flags a, b, miss
+    andb \a, \b
+    cmpb $1, \b
+    jne \miss
+.endm
+
+# Compare an aligned or unaligned input vector against the broadcast needle.
+.macro mc_eq_aligned address, needle, result
+    movdqa \address, \result
+    pcmpeqb \needle, \result
+.endm
+
+.macro mc_eq_unaligned address, needle, result
+    movdqu \address, \result
+    pcmpeqb \needle, \result
 .endm
