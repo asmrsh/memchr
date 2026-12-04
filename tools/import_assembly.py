@@ -1,4 +1,5 @@
 """Translate freestanding LLVM assembly for GNU as."""
+import os
 import pathlib
 import re
 import subprocess
@@ -66,7 +67,19 @@ def main() -> None:
         "# The reference toolchain and upstream commits are recorded in README.md and Cargo.lock.\n"
         "# SPDX-FileCopyrightText: 2026 LIghtJUNction (assembly adaptation)\n"
     )
-    pathlib.Path(destination).write_text(header + source)
+    header += pathlib.Path("tools/memchr-simd.inc.in").read_text() + "\n"
+    destination = pathlib.Path(destination)
+    with tempfile.TemporaryDirectory(prefix=".import-", dir=destination.parent) as directory:
+        candidate = pathlib.Path(directory) / destination.name
+        candidate.write_text(header + source)
+        subprocess.run(
+            [os.environ.get("GAS_MACRO", "gas-macro"), "apply", candidate,
+             "--local", "--comments", "--net-positive",
+             "--only-rule", "mc_splat_byte", "--only-rule", "mc_jmatch",
+             "--only-rule", "mc_jmiss"],
+            check=True,
+        )
+        candidate.replace(destination)
 
 
 if __name__ == "__main__":

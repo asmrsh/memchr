@@ -1,0 +1,21 @@
+# Replicate the low byte to all 16 lanes using SSE2.
+.macro mc_splat_byte byte, vector
+    movd \byte, \vector
+    punpcklbw \vector, \vector
+    pshuflw $0, \vector, \vector
+    pshufd $68, \vector, \vector
+.endm
+
+# Preserve the SIMD comparison mask and branch if a lane matched.
+.macro mc_jmatch vector, mask, target
+    pmovmskb \vector, \mask
+    testl \mask, \mask
+    jne \target
+.endm
+
+# Preserve the SIMD comparison mask and branch if no lane matched.
+.macro mc_jmiss vector, mask, target
+    pmovmskb \vector, \mask
+    testl \mask, \mask
+    je \target
+.endm
