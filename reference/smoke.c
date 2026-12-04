@@ -1,0 +1,6 @@
+#include "memchr/memchr.h"
+
+int verify_freestanding(void) {
+    static const uint8_t input[] = "abc";
+    return memchr_find(input, 3, 'b') != 1;
+}

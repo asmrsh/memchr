@@ -1,0 +1,22 @@
+[package]
+name = "memchr-reference"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "reference/lib.rs"
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "verify-memchr"
+path = "reference/verify.rs"
+
+[dependencies]
+memchr = { git = "https://github.com/BurntSushi/memchr.git", rev = "bd6068c30e9074a90c285e47912fa0b047d07597", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
