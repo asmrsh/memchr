@@ -3,8 +3,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Search functions return the byte offset or SIZE_MAX. Count returns the
- * number of occurrences. Slice pointers must be non-null, even if empty. */
+#define MEMCHR_NOT_FOUND SIZE_MAX
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Search functions return the byte offset or MEMCHR_NOT_FOUND. Count returns the
+ * number of occurrences. Slice pointers must be non-null, even if empty. Lengths must not exceed PTRDIFF_MAX. */
 size_t memchr_find(const uint8_t *input, size_t length, uint8_t needle);
 size_t memchr_rfind(const uint8_t *input, size_t length, uint8_t needle);
 size_t memchr_count(const uint8_t *input, size_t length, uint8_t needle);
@@ -13,4 +19,8 @@ size_t memchr_find3(const uint8_t *input, size_t length, uint8_t a, uint8_t b, u
 size_t memchr_substring(const uint8_t *input, size_t length, const uint8_t *needle, size_t needle_length);
 /* The caller must check AVX2 and OS support before calling this entry. */
 size_t memchr_find_avx2(const uint8_t *input, size_t length, uint8_t needle);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

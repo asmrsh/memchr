@@ -13,3 +13,8 @@ license = "Unlicense OR MIT"
 repository = "https://github.com/asmrsh/memchr"
 
 [dependencies]
+
+[reuse]
+code_fingerprints = true
+split_local_sections = true
+constant_prefixes = ["MEMCHR_"]
