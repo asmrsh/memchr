@@ -2,6 +2,18 @@
 # The reference toolchain and upstream commits are recorded in README.md and Cargo.lock.
 # SPDX-FileCopyrightText: 2026 LIghtJUNction (assembly adaptation)
 # Replicate the low byte to all 16 lanes using SSE2.
+.macro gas_rust_section symbol, align=4, section=.text
+    .section \section\().\symbol,"ax",@progbits
+    .ifnc \align,none
+        .p2align \align
+    .endif
+    .type \symbol,@function
+.endm
+
+.macro gas_rust_size symbol, end
+    .size \symbol, \end-\symbol
+.endm
+
 .macro mc_splat_byte byte, vector
     movd \byte, \vector
     punpcklbw \vector, \vector
@@ -66,32 +78,27 @@
 
     .att_syntax
     .file	"memchr_reference.9edd74cf4a46da46-cgu.0"
-    .section	.text.unlikely._RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference,"ax",@progbits
-    .type	_RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference,@function
+    gas_rust_section _RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference, none, .text.unlikely
 _RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference:
     .cfi_startproc
     pushq	%rax
     .cfi_def_cfa_offset 16
     callq	_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner
 .Lfunc_end0:
-    .size	_RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference, .Lfunc_end0-_RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference
+    gas_rust_size _RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference, .Lfunc_end0
     .cfi_endproc
 
-    .section	.text._RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty,@function
+    gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty:
     .cfi_startproc
     movl	$1, %eax
     xorl	%edx, %edx
     retq
 .Lfunc_end1:
-    .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty, .Lfunc_end1-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty
+    gas_rust_size _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19searcher_kind_empty, .Lfunc_end1
     .cfi_endproc
 
-    .section	.text._RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference,"ax",@progbits
-    .p2align	4
-    .type	_RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference,@function
+    gas_rust_section _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference
 _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference:
     .cfi_startproc
     movq	24(%rdi), %rax
@@ -137,7 +144,7 @@ _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate
     xorl	%edx, %edx
     retq
 .Lfunc_end2:
-    .size	_RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference, .Lfunc_end2-_RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference
+    gas_rust_size _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate9EnumerateINtNtNtBa_5slice4iter4IterhEEENtNtNtB8_6traits8iterator8Iterator3nthCsdDDmXGCWX9q_16memchr_reference, .Lfunc_end2
     .cfi_endproc
 
     .section	.rodata.cst16,"aM",@progbits,16
@@ -1753,8 +1760,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .size	memchr_rfind, .Lfunc_end9-memchr_rfind
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner,"ax",@progbits
-    .type	_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner,@function
+    gas_rust_section _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner, none, .text.unlikely
 _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner:
     .cfi_startproc
     pushq	%rbp
@@ -1766,12 +1772,10 @@ _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner:
     callq	.Lrust_panicking_panic_fmt
 .Ltmp1:
 .Lfunc_end10:
-    .size	_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner, .Lfunc_end10-_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner
+    gas_rust_size _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner, .Lfunc_end10
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt,@function
+    gas_rust_section _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt, 4, .text.unlikely
 .Lrust_panicking_panic_fmt:
 _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt:
     .cfi_startproc
@@ -1783,12 +1787,10 @@ _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt:
     ud2
 .Ltmp2:
 .Lfunc_end11:
-    .size	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt, .Lfunc_end11-_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    gas_rust_size _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt, .Lfunc_end11
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail,@function
+    gas_rust_section _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail, 4, .text.unlikely
 .Lrust_index_slice_index_fail:
 _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
     .cfi_startproc
@@ -1801,11 +1803,10 @@ _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
     callq	.Lrust_panicking_panic_fmt
 .Ltmp4:
 .Lfunc_end12:
-    .size	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail, .Lfunc_end12-_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail
+    gas_rust_size _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail, .Lfunc_end12
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check,"ax",@progbits
-    .type	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check,@function
+    gas_rust_section _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check, none, .text.unlikely
 .Lrust_panicking_panic_bounds_check:
 _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
     .cfi_startproc
@@ -1818,12 +1819,10 @@ _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
     callq	.Lrust_panicking_panic_fmt
 .Ltmp6:
 .Lfunc_end13:
-    .size	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check, .Lfunc_end13-_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    gas_rust_size _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check, .Lfunc_end13
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed,@function
+    gas_rust_section _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed, 4, .text.unlikely
 _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed:
     .cfi_startproc
     pushq	%rbp
@@ -1835,12 +1834,10 @@ _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed:
     callq	.Lrust_panicking_panic_fmt
 .Ltmp8:
 .Lfunc_end14:
-    .size	_RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed, .Lfunc_end14-_RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed
+    gas_rust_size _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed, .Lfunc_end14
     .cfi_endproc
 
-    .section	.text._RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect,"ax",@progbits
-    .p2align	4
-    .type	_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect,@function
+    gas_rust_section _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect
 _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     .cfi_startproc
     movq	%rdx, %rcx
@@ -1951,12 +1948,10 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     movl	$1, %eax
     retq
 .Lfunc_end15:
-    .size	_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect, .Lfunc_end15-_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect
+    gas_rust_size _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect, .Lfunc_end15
     .cfi_endproc
 
-    .section	.text._RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2,"ax",@progbits
-    .p2align	4
-    .type	_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2,@function
+    gas_rust_section _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2
 _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     .cfi_startproc
     movq	%rdx, %rcx
@@ -2065,12 +2060,10 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     movl	$1, %eax
     retq
 .Lfunc_end16:
-    .size	_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2, .Lfunc_end16-_RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2
+    gas_rust_size _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2, .Lfunc_end16
     .cfi_endproc
 
-    .section	.text.unlikely._RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw,@function
+    gas_rust_section _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw, 4, .text.unlikely
 .Lrust_rabinkarp_is_equal_raw:
 _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw:
     .cfi_startproc
@@ -2109,12 +2102,10 @@ _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw:
     movb	$1, %al
     retq
 .Lfunc_end17:
-    .size	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw, .Lfunc_end17-_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw
+    gas_rust_size _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw, .Lfunc_end17
     .cfi_endproc
 
-    .section	.text._RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2,@function
+    gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     .cfi_startproc
     pushq	%rbp
@@ -2485,12 +2476,10 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     subq	8(%rsp), %rbx
     jmp	.LBB18_72
 .Lfunc_end18:
-    .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2, .Lfunc_end18-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2
+    gas_rust_size _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2, .Lfunc_end18
     .cfi_endproc
 
-    .section	.text._RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2,@function
+    gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     .cfi_startproc
     pushq	%r14
@@ -2712,12 +2701,10 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     leaq	6(%rsi), %r9
     jmp	.LBB19_4
 .Lfunc_end19:
-    .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2, .Lfunc_end19-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2
+    gas_rust_size _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2, .Lfunc_end19
     .cfi_endproc
 
-    .section	.text._RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte,@function
+    gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte:
     .cfi_startproc
     pushq	%rbx
@@ -2743,12 +2730,10 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte:
     .cfi_def_cfa_offset 8
     retq
 .Lfunc_end20:
-    .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte, .Lfunc_end20-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte
+    gas_rust_size _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte, .Lfunc_end20
     .cfi_endproc
 
-    .section	.text._RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter,"ax",@progbits
-    .p2align	4
-    .type	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter,@function
+    gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter:
     .cfi_startproc
     pushq	%rbp
@@ -3174,7 +3159,9 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     movq	%rbx, %rsi
     callq	.Lrust_panicking_panic_bounds_check
 .Lfunc_end21:
-    .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter, .Lfunc_end21-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter
+    gas_rust_size _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter, .Lfunc_end21
+.purgem gas_rust_section
+.purgem gas_rust_size
     .cfi_endproc
 
     .type	.Lanon.54de4ce7e5046e61baf9f78e3bcef31d.12,@object
