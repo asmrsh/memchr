@@ -21,5 +21,5 @@ split_unwind_frames = true
 split_merge_constants = true
 bundle = true
 bundle_member_counts = true
-bundle_objects = [["memchr_count"], ["memchr_find_substring"]]
+bundle_single_exports = true
 constant_prefixes = ["MEMCHR_"]
