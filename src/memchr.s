@@ -2,6 +2,17 @@
 # The reference toolchain and upstream commits are recorded in README.md and Cargo.lock.
 # SPDX-FileCopyrightText: 2026 LIghtJUNction (assembly adaptation)
 # Replicate the low byte to all 16 lanes using SSE2.
+.macro gas_cfi_save reg=%rbp, cfa=16
+    .cfi_def_cfa_offset \cfa
+    .cfi_offset \reg, -\cfa
+.endm
+
+.macro gas_cfi_offsets offsets:vararg
+    .irp offset, \offsets
+        .cfi_offset \offset
+    .endr
+.endm
+
 .macro gas_rust_section symbol, align=4, section=.text
     .section \section\().\symbol,"ax",@progbits
     .ifnc \align,none
@@ -168,8 +179,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     testq	%rsi, %rsi
     je	.LBB3_1
     pushq	%rbx
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbx, -16
+    gas_cfi_save %rbx, 16
     cmpq	$15, %rsi
     ja	.LBB3_6
     movl	%esi, %r8d
@@ -184,8 +194,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     xorl	%eax, %eax
     retq
 .LBB3_6:
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbx, -16
+    gas_cfi_save %rbx, 16
     movd	%edx, %xmm0
     punpcklbw	%xmm0, %xmm0
     movl	%edi, %ecx
@@ -250,8 +259,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .cfi_restore %rbx
     retq
 .LBB3_9:
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbx, -16
+    gas_cfi_save %rbx, 16
     movq	%r10, %r11
     andq	$-4, %r11
     leaq	(%rdi,%r11), %r9
@@ -400,8 +408,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .cfi_restore %rbx
     retq
 .LBB3_21:
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbx, -16
+    gas_cfi_save %rbx, 16
     movq	%r9, %r10
     andq	$-4, %r10
     leaq	(%rcx,%r10), %rsi
@@ -1009,8 +1016,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
 memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     pushq	%rbp
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbp, -16
+    gas_cfi_save
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
     pushq	%r15
@@ -1020,11 +1026,7 @@ memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, r
     pushq	%rbx
     andq	$-32, %rsp
     subq	$384, %rsp
-    .cfi_offset %rbx, -56
-    .cfi_offset %r12, -48
-    .cfi_offset %r13, -40
-    .cfi_offset %r14, -32
-    .cfi_offset %r15, -24
+    gas_cfi_offsets "%rbx, -56", "%r12, -48", "%r13, -40", "%r14, -32", "%r15, -24"
     movq	%rdi, 32(%rsp)
     cmpq	$64, %rsi
     jae	.LBB8_14
@@ -1732,8 +1734,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
 _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner:
     .cfi_startproc
     pushq	%rbp
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbp, -16
+    gas_cfi_save
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp0:
@@ -1763,8 +1764,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt:
 _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
     .cfi_startproc
     pushq	%rbp
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbp, -16
+    gas_cfi_save
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp3:
@@ -1779,8 +1779,7 @@ _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
 _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
     .cfi_startproc
     pushq	%rbp
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbp, -16
+    gas_cfi_save
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp5:
@@ -1794,8 +1793,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
 _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed:
     .cfi_startproc
     pushq	%rbp
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbp, -16
+    gas_cfi_save
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp7:
@@ -2090,12 +2088,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     .cfi_def_cfa_offset 56
     subq	$40, %rsp
     .cfi_def_cfa_offset 96
-    .cfi_offset %rbx, -56
-    .cfi_offset %r12, -48
-    .cfi_offset %r13, -40
-    .cfi_offset %r14, -32
-    .cfi_offset %r15, -24
-    .cfi_offset %rbp, -16
+    gas_cfi_offsets "%rbx, -56", "%r12, -48", "%r13, -40", "%r14, -32", "%r15, -24", "%rbp, -16"
     movq	%rdx, 8(%rsp)
     movq	32(%rdi), %rsi
     movq	%rcx, %rdx
@@ -2453,8 +2446,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     pushq	%r14
     .cfi_def_cfa_offset 16
     pushq	%rbx
-    .cfi_def_cfa_offset 24
-    .cfi_offset %rbx, -24
+    gas_cfi_save %rbx, 24
     .cfi_offset %r14, -16
     movq	32(%rdi), %r8
     movq	%rdx, %rcx
@@ -2676,8 +2668,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte:
     .cfi_startproc
     pushq	%rbx
-    .cfi_def_cfa_offset 16
-    .cfi_offset %rbx, -16
+    gas_cfi_save %rbx, 16
     movq	%rdx, %rbx
     addq	%rcx, %rdx
     movl	(%rdi), %edi
@@ -2718,12 +2709,9 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     .cfi_def_cfa_offset 56
     subq	$88, %rsp
     .cfi_def_cfa_offset 144
-    .cfi_offset %rbx, -56
-    .cfi_offset %r12, -48
-    .cfi_offset %r13, -40
-    .cfi_offset %r14, -32
-    .cfi_offset %r15, -24
-    .cfi_offset %rbp, -16
+    gas_cfi_offsets "%rbx, -56", "%r12, -48", "%r13, -40", "%r14, -32", "%r15, -24", "%rbp, -16"
+.purgem gas_cfi_save
+.purgem gas_cfi_offsets
     movq	%r9, %r15
     movq	%rcx, %rbx
     movq	%rsi, 8(%rsp)
