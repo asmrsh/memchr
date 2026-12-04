@@ -19,3 +19,44 @@
     testl \mask, \mask
     je \target
 .endm
+
+# Compare two aligned vectors against the broadcast needle.
+.macro mc_eq2_aligned first_addr, second_addr, needle, first, second
+    movdqa \first_addr, \first
+    pcmpeqb \needle, \first
+    movdqa \second_addr, \second
+    pcmpeqb \needle, \second
+.endm
+
+# Intersect two unaligned comparisons for a packed-pair search.
+.macro mc_pair_mask first_addr, second_addr, first_byte, second_byte, first, second
+    movdqu \first_addr, \first
+    movdqu \second_addr, \second
+    pcmpeqb \first_byte, \first
+    pcmpeqb \second_byte, \second
+    pand \first, \second
+.endm
+
+# OR four vector masks into two accumulators.
+.macro mc_merge4 first, second, third, fourth, scratch, result
+    movdqa \first, \scratch
+    por \second, \scratch
+    movdqa \third, \result
+    por \fourth, \result
+    por \scratch, \result
+.endm
+
+# Return the byte offset of a hit relative to the search base.
+.macro mc_return_offset cursor, base, delta
+    addq \delta, \cursor
+    subq \base, \cursor
+    movq \cursor, %rax
+    retq
+.endm
+
+# Step to the next 64-byte chunk while its start is within bounds.
+.macro mc_next64 cursor, last, loop
+    addq $64, \cursor
+    cmpq \last, \cursor
+    jbe \loop
+.endm

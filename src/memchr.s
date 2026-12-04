@@ -23,6 +23,47 @@
     je \target
 .endm
 
+# Compare two aligned vectors against the broadcast needle.
+.macro mc_eq2_aligned first_addr, second_addr, needle, first, second
+    movdqa \first_addr, \first
+    pcmpeqb \needle, \first
+    movdqa \second_addr, \second
+    pcmpeqb \needle, \second
+.endm
+
+# Intersect two unaligned comparisons for a packed-pair search.
+.macro mc_pair_mask first_addr, second_addr, first_byte, second_byte, first, second
+    movdqu \first_addr, \first
+    movdqu \second_addr, \second
+    pcmpeqb \first_byte, \first
+    pcmpeqb \second_byte, \second
+    pand \first, \second
+.endm
+
+# OR four vector masks into two accumulators.
+.macro mc_merge4 first, second, third, fourth, scratch, result
+    movdqa \first, \scratch
+    por \second, \scratch
+    movdqa \third, \result
+    por \fourth, \result
+    por \scratch, \result
+.endm
+
+# Return the byte offset of a hit relative to the search base.
+.macro mc_return_offset cursor, base, delta
+    addq \delta, \cursor
+    subq \base, \cursor
+    movq \cursor, %rax
+    retq
+.endm
+
+# Step to the next 64-byte chunk while its start is within bounds.
+.macro mc_next64 cursor, last, loop
+    addq $64, \cursor
+    cmpq \last, \cursor
+    jbe \loop
+.endm
+
     .att_syntax
     .file	"memchr_reference.9edd74cf4a46da46-cgu.0"
     .section	.text.unlikely._RINvNtCs8uuN1nrGffB_4core9panicking13assert_failedhhECsdDDmXGCWX9q_16memchr_reference,"ax",@progbits
@@ -110,8 +151,10 @@ _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate
     .zero	16,51
 .LCPI3_3:
     .zero	16,15
+.globl memchr_count, memchr_find, memchr_find2, memchr_find3, memchr_find_avx2
+.globl memchr_find_substring, memchr_rfind
+
     .section	.text.memchr_count,"ax",@progbits
-    .globl	memchr_count
     .p2align	4
     .type	memchr_count,@function
 memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -302,9 +345,7 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     psadbw	%xmm4, %xmm5
     movd	%xmm5, %esi
     addq	%rsi, %r8
-    addq	$64, %rcx
-    cmpq	%rax, %rcx
-    jbe	.LBB3_14
+    mc_next64 %rcx, %rax, .LBB3_14
 .LBB3_15:
     leaq	-16(%rdi), %rax
     cmpq	%rax, %rcx
@@ -412,7 +453,6 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .cfi_endproc
 
     .section	.text.memchr_find,"ax",@progbits
-    .globl	memchr_find
     .p2align	4
     .type	memchr_find,@function
 memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -462,23 +502,11 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     leaq	-64(%rdx), %rsi
     .p2align	4
 .LBB4_18:
-    movdqa	(%rcx), %xmm4
-    pcmpeqb	%xmm0, %xmm4
-    movdqa	16(%rcx), %xmm3
-    pcmpeqb	%xmm0, %xmm3
-    movdqa	32(%rcx), %xmm2
-    pcmpeqb	%xmm0, %xmm2
-    movdqa	48(%rcx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
-    movdqa	%xmm4, %xmm5
-    por	%xmm3, %xmm5
-    movdqa	%xmm2, %xmm6
-    por	%xmm1, %xmm6
-    por	%xmm5, %xmm6
+    mc_eq2_aligned (%rcx), 16(%rcx), %xmm0, %xmm4, %xmm3
+    mc_eq2_aligned 32(%rcx), 48(%rcx), %xmm0, %xmm2, %xmm1
+    mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %r8d, .LBB4_19
-    addq	$64, %rcx
-    cmpq	%rsi, %rcx
-    jbe	.LBB4_18
+    mc_next64 %rcx, %rsi, .LBB4_18
 .LBB4_9:
     leaq	-16(%rdx), %rsi
     cmpq	%rsi, %rcx
@@ -500,10 +528,7 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     movl	$32, %eax
     rep		bsfl	%ecx, %eax
     leaq	(%rdx,%rax), %rcx
-    addq	$-16, %rcx
-    subq	%rdi, %rcx
-    movq	%rcx, %rax
-    retq
+    mc_return_offset %rcx, %rdi, $-16
 .LBB4_19:
     mc_jmatch %xmm4, %eax, .LBB4_24
     mc_jmiss %xmm3, %eax, .LBB4_21
@@ -511,34 +536,24 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     jmp	.LBB4_24
 .LBB4_16:
     rep		bsfl	%r8d, %eax
-    addq	%rax, %rcx
-    subq	%rdi, %rcx
-    movq	%rcx, %rax
-    retq
+    mc_return_offset %rcx, %rdi, %rax
 .LBB4_21:
     mc_jmiss %xmm2, %eax, .LBB4_22
     addq	$32, %rcx
 .LBB4_24:
     rep		bsfl	%eax, %eax
-    addq	%rax, %rcx
-    subq	%rdi, %rcx
-    movq	%rcx, %rax
-    retq
+    mc_return_offset %rcx, %rdi, %rax
 .LBB4_22:
     addq	$48, %rcx
     pmovmskb	%xmm1, %eax
     movl	$32, %edx
     rep		bsfl	%eax, %edx
-    addq	%rdx, %rcx
-    subq	%rdi, %rcx
-    movq	%rcx, %rax
-    retq
+    mc_return_offset %rcx, %rdi, %rdx
 .Lfunc_end4:
     .size	memchr_find, .Lfunc_end4-memchr_find
     .cfi_endproc
 
     .section	.text.memchr_find2,"ax",@progbits
-    .globl	memchr_find2
     .p2align	4
     .type	memchr_find2,@function
 memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -597,17 +612,10 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
 .LBB5_22:
     movdqa	(%rcx), %xmm4
     movdqa	16(%rcx), %xmm2
-    movdqa	%xmm4, %xmm5
-    pcmpeqb	%xmm0, %xmm5
-    movdqa	%xmm2, %xmm3
-    pcmpeqb	%xmm0, %xmm3
+    mc_eq2_aligned %xmm4, %xmm2, %xmm0, %xmm5, %xmm3
     pcmpeqb	%xmm1, %xmm4
     pcmpeqb	%xmm1, %xmm2
-    movdqa	%xmm5, %xmm6
-    por	%xmm3, %xmm6
-    movdqa	%xmm2, %xmm7
-    por	%xmm4, %xmm7
-    por	%xmm6, %xmm7
+    mc_merge4 %xmm5, %xmm3, %xmm2, %xmm4, %xmm6, %xmm7
     mc_jmatch %xmm7, %r8d, .LBB5_23
     addq	$32, %rcx
     cmpq	%rsi, %rcx
@@ -636,10 +644,7 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     por	%xmm0, %xmm1
     mc_jmiss %xmm1, %ecx, .LBB5_6
     rep		bsfl	%ecx, %eax
-    addq	%rax, %r8
-    subq	%rdi, %r8
-    movq	%r8, %rax
-    retq
+    mc_return_offset %r8, %rdi, %rax
 .LBB5_23:
     por	%xmm4, %xmm5
     mc_jmiss %xmm5, %eax, .LBB5_24
@@ -659,16 +664,12 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     pmovmskb	%xmm3, %eax
     movl	$32, %r8d
     rep		bsfl	%eax, %r8d
-    addq	%rcx, %r8
-    subq	%rdi, %r8
-    movq	%r8, %rax
-    retq
+    mc_return_offset %r8, %rdi, %rcx
 .Lfunc_end5:
     .size	memchr_find2, .Lfunc_end5-memchr_find2
     .cfi_endproc
 
     .section	.text.memchr_find3,"ax",@progbits
-    .globl	memchr_find3
     .p2align	4
     .type	memchr_find3,@function
 memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -698,10 +699,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     mc_splat_byte %ecx, %xmm1
     mc_splat_byte %r8d, %xmm2
     movdqu	(%rdi), %xmm3
-    movdqa	%xmm0, %xmm4
-    pcmpeqb	%xmm3, %xmm4
-    movdqa	%xmm1, %xmm5
-    pcmpeqb	%xmm3, %xmm5
+    mc_eq2_aligned %xmm0, %xmm1, %xmm3, %xmm4, %xmm5
     por	%xmm4, %xmm5
     pcmpeqb	%xmm2, %xmm3
     por	%xmm5, %xmm3
@@ -743,11 +741,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     pcmpeqb	%xmm3, %xmm5
     pcmpeqb	%xmm2, %xmm6
     pcmpeqb	%xmm2, %xmm3
-    movdqa	%xmm6, %xmm9
-    por	%xmm3, %xmm9
-    movdqa	%xmm4, %xmm10
-    por	%xmm7, %xmm10
-    por	%xmm9, %xmm10
+    mc_merge4 %xmm6, %xmm3, %xmm4, %xmm7, %xmm9, %xmm10
     movdqa	%xmm5, %xmm9
     por	%xmm8, %xmm9
     por	%xmm10, %xmm9
@@ -762,10 +756,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     .p2align	4
 .LBB6_19:
     movdqu	(%rcx), %xmm3
-    movdqa	%xmm0, %xmm4
-    pcmpeqb	%xmm3, %xmm4
-    movdqa	%xmm1, %xmm5
-    pcmpeqb	%xmm3, %xmm5
+    mc_eq2_aligned %xmm0, %xmm1, %xmm3, %xmm4, %xmm5
     por	%xmm4, %xmm5
     pcmpeqb	%xmm2, %xmm3
     por	%xmm5, %xmm3
@@ -784,10 +775,7 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     por	%xmm1, %xmm2
     mc_jmiss %xmm2, %ecx, .LBB6_7
     rep		bsfl	%ecx, %eax
-    addq	%rax, %r9
-    subq	%rdi, %r9
-    movq	%r9, %rax
-    retq
+    mc_return_offset %r9, %rdi, %rax
 .LBB6_24:
     por	%xmm8, %xmm7
     por	%xmm7, %xmm6
@@ -809,16 +797,12 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     pmovmskb	%xmm3, %eax
     movl	$32, %r9d
     rep		bsfl	%eax, %r9d
-    addq	%rcx, %r9
-    subq	%rdi, %r9
-    movq	%r9, %rax
-    retq
+    mc_return_offset %r9, %rdi, %rcx
 .Lfunc_end6:
     .size	memchr_find3, .Lfunc_end6-memchr_find3
     .cfi_endproc
 
     .section	.text.memchr_find_avx2,"ax",@progbits
-    .globl	memchr_find_avx2
     .p2align	4
     .type	memchr_find_avx2,@function
 memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -1045,7 +1029,6 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
 .LCPI8_3:
     .long	1
     .section	.text.memchr_find_substring,"ax",@progbits
-    .globl	memchr_find_substring
     .p2align	4
     .type	memchr_find_substring,@function
 memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -1657,7 +1640,6 @@ memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, r
     .cfi_endproc
 
     .section	.text.memchr_rfind,"ax",@progbits
-    .globl	memchr_rfind
     .p2align	4
     .type	memchr_rfind,@function
 memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
@@ -1706,19 +1688,9 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .p2align	4
 .LBB9_12:
     leaq	-64(%rdx), %rcx
-    movdqa	-64(%rdi,%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
-    movdqa	-48(%rdi,%rdx), %xmm2
-    pcmpeqb	%xmm0, %xmm2
-    movdqa	-32(%rdi,%rdx), %xmm3
-    pcmpeqb	%xmm0, %xmm3
-    movdqa	-16(%rdi,%rdx), %xmm4
-    pcmpeqb	%xmm0, %xmm4
-    movdqa	%xmm1, %xmm5
-    por	%xmm2, %xmm5
-    movdqa	%xmm3, %xmm6
-    por	%xmm4, %xmm6
-    por	%xmm5, %xmm6
+    mc_eq2_aligned "-64(%rdi,%rdx)", "-48(%rdi,%rdx)", %xmm0, %xmm1, %xmm2
+    mc_eq2_aligned "-32(%rdi,%rdx)", "-16(%rdi,%rdx)", %xmm0, %xmm3, %xmm4
+    mc_merge4 %xmm1, %xmm2, %xmm3, %xmm4, %xmm5, %xmm6
     mc_jmatch %xmm6, %esi, .LBB9_13
     cmpq	$128, %rdx
     movq	%rcx, %rdx
@@ -1913,23 +1885,11 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw6detect:
     jne	.LBB15_12
     .p2align	4
 .LBB15_10:
-    movdqa	(%rdx), %xmm4
-    pcmpeqb	%xmm0, %xmm4
-    movdqa	16(%rdx), %xmm3
-    pcmpeqb	%xmm0, %xmm3
-    movdqa	32(%rdx), %xmm2
-    pcmpeqb	%xmm0, %xmm2
-    movdqa	48(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
-    movdqa	%xmm4, %xmm5
-    por	%xmm3, %xmm5
-    movdqa	%xmm2, %xmm6
-    por	%xmm1, %xmm6
-    por	%xmm5, %xmm6
+    mc_eq2_aligned (%rdx), 16(%rdx), %xmm0, %xmm4, %xmm3
+    mc_eq2_aligned 32(%rdx), 48(%rdx), %xmm0, %xmm2, %xmm1
+    mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %esi, .LBB15_18
-    addq	$64, %rdx
-    cmpq	%rax, %rdx
-    jbe	.LBB15_10
+    mc_next64 %rdx, %rax, .LBB15_10
 .LBB15_12:
     leaq	-16(%rcx), %rax
     cmpq	%rax, %rdx
@@ -2039,23 +1999,11 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     jne	.LBB16_12
     .p2align	4
 .LBB16_10:
-    movdqa	(%rdx), %xmm4
-    pcmpeqb	%xmm0, %xmm4
-    movdqa	16(%rdx), %xmm3
-    pcmpeqb	%xmm0, %xmm3
-    movdqa	32(%rdx), %xmm2
-    pcmpeqb	%xmm0, %xmm2
-    movdqa	48(%rdx), %xmm1
-    pcmpeqb	%xmm0, %xmm1
-    movdqa	%xmm4, %xmm5
-    por	%xmm3, %xmm5
-    movdqa	%xmm2, %xmm6
-    por	%xmm1, %xmm6
-    por	%xmm5, %xmm6
+    mc_eq2_aligned (%rdx), 16(%rdx), %xmm0, %xmm4, %xmm3
+    mc_eq2_aligned 32(%rdx), 48(%rdx), %xmm0, %xmm2, %xmm1
+    mc_merge4 %xmm4, %xmm3, %xmm2, %xmm1, %xmm5, %xmm6
     mc_jmatch %xmm6, %esi, .LBB16_18
-    addq	$64, %rdx
-    cmpq	%rax, %rdx
-    jbe	.LBB16_10
+    mc_next64 %rdx, %rax, .LBB16_10
 .LBB16_12:
     leaq	-16(%rcx), %rax
     cmpq	%rax, %rdx
@@ -2351,11 +2299,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     cmpq	%r11, %rbx
     ja	.LBB18_54
 .LBB18_30:
-    movdqu	(%rbx,%r12), %xmm2
-    movdqu	(%rbx,%r13), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rbx,%r12)", "(%rbx,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmiss %xmm3, %edx, .LBB18_29
     movzwl	%dx, %esi
     .p2align	4
@@ -2385,11 +2329,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     cmpq	%r11, %rbx
     ja	.LBB18_54
 .LBB18_38:
-    movdqu	(%rbx,%r12), %xmm2
-    movdqu	(%rbx,%r13), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rbx,%r12)", "(%rbx,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmiss %xmm3, %edx, .LBB18_37
     movzwl	%dx, %esi
     .p2align	4
@@ -2417,11 +2357,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     cmpq	%r11, %rbx
     ja	.LBB18_54
 .LBB18_45:
-    movdqu	(%rbx,%r12), %xmm2
-    movdqu	(%rbx,%r13), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rbx,%r12)", "(%rbx,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmiss %xmm3, %edx, .LBB18_44
     movzwl	%dx, %r10d
     jmp	.LBB18_48
@@ -2449,11 +2385,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     movq	8(%rsp), %rbx
     .p2align	4
 .LBB18_52:
-    movdqu	(%rbx,%r12), %xmm2
-    movdqu	(%rbx,%r13), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rbx,%r12)", "(%rbx,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmatch %xmm3, %edx, .LBB18_70
     addq	$16, %rbx
     cmpq	%r11, %rbx
@@ -2465,11 +2397,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     cmpq	%r9, %rcx
     jb	.LBB18_58
     subl	%r11d, %ebx
-    movdqu	(%r11,%r12), %xmm2
-    movdqu	(%r11,%r13), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%r11,%r12)", "(%r11,%r13)", %xmm1, %xmm0, %xmm2, %xmm3
     pmovmskb	%xmm3, %esi
     movl	%ebx, %ecx
     shrl	%cl, %esi
@@ -2605,22 +2533,14 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     movq	%rsi, %rdi
     .p2align	4
 .LBB19_7:
-    movdqu	(%rdi,%r8), %xmm2
-    movdqu	(%rdi,%r9), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rdi,%r8)", "(%rdi,%r9)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmatch %xmm3, %r10d, .LBB19_12
     addq	$16, %rdi
     cmpq	%rax, %rdi
     jbe	.LBB19_7
     cmpq	%rdx, %rdi
     jae	.LBB19_36
-    movdqu	(%rax,%r8), %xmm2
-    movdqu	(%rax,%r9), %xmm3
-    pcmpeqb	%xmm1, %xmm2
-    pcmpeqb	%xmm0, %xmm3
-    pand	%xmm2, %xmm3
+    mc_pair_mask "(%rax,%r8)", "(%rax,%r9)", %xmm1, %xmm0, %xmm2, %xmm3
     mc_jmiss %xmm3, %eax, .LBB19_36
     rep		bsfl	%eax, %eax
     addq	%rax, %rcx
