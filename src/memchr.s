@@ -2,6 +2,24 @@
 # The reference toolchain and upstream commits are recorded in README.md and Cargo.lock.
 # SPDX-FileCopyrightText: 2026 LIghtJUNction (assembly adaptation)
 # Replicate the low byte to all 16 lanes using SSE2.
+.macro gas_cfi_push cfa:req, regs:vararg
+    .set .Lgas_cfa\@, \cfa
+    .irp reg, \regs
+        pushq %\reg
+        .cfi_def_cfa_offset .Lgas_cfa\@
+        .set .Lgas_cfa\@, .Lgas_cfa\@+8
+    .endr
+.endm
+
+.macro gas_cfi_pop cfa:req, regs:vararg
+    .set .Lgas_cfa\@, \cfa
+    .irp reg, \regs
+        popq %\reg
+        .cfi_def_cfa_offset .Lgas_cfa\@
+        .set .Lgas_cfa\@, .Lgas_cfa\@-8
+    .endr
+.endm
+
 .macro gas_cfi_save reg=%rbp, cfa=16
     .cfi_def_cfa_offset \cfa
     .cfi_offset \reg, -\cfa
@@ -2060,18 +2078,7 @@ _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw:
     gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     .cfi_startproc
-    pushq	%rbp
-    .cfi_def_cfa_offset 16
-    pushq	%r15
-    .cfi_def_cfa_offset 24
-    pushq	%r14
-    .cfi_def_cfa_offset 32
-    pushq	%r13
-    .cfi_def_cfa_offset 40
-    pushq	%r12
-    .cfi_def_cfa_offset 48
-    pushq	%rbx
-    .cfi_def_cfa_offset 56
+    gas_cfi_push 16, rbp, r15, r14, r13, r12, rbx
     subq	$40, %rsp
     .cfi_def_cfa_offset 96
     gas_cfi_offsets "%rbx, -56", "%r12, -48", "%r13, -40", "%r14, -32", "%r15, -24", "%rbp, -16"
@@ -2405,18 +2412,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     movq	%rbx, %rdx
     addq	$40, %rsp
     .cfi_def_cfa_offset 56
-    popq	%rbx
-    .cfi_def_cfa_offset 48
-    popq	%r12
-    .cfi_def_cfa_offset 40
-    popq	%r13
-    .cfi_def_cfa_offset 32
-    popq	%r14
-    .cfi_def_cfa_offset 24
-    popq	%r15
-    .cfi_def_cfa_offset 16
-    popq	%rbp
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 48, rbx, r12, r13, r14, r15, rbp
     retq
 .LBB18_25:
     .cfi_def_cfa_offset 96
@@ -2455,10 +2451,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     movl	$1, %eax
 .LBB19_5:
     movq	%rcx, %rdx
-    popq	%rbx
-    .cfi_def_cfa_offset 16
-    popq	%r14
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 16, rbx, r14
     retq
 .LBB19_6:
     .cfi_def_cfa_offset 24
@@ -2485,10 +2478,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     addq	%rax, %rcx
     movl	$1, %eax
     movq	%rcx, %rdx
-    popq	%rbx
-    .cfi_def_cfa_offset 16
-    popq	%r14
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 16, rbx, r14
     retq
 .LBB19_12:
     .cfi_def_cfa_offset 24
@@ -2498,10 +2488,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     movl	$1, %eax
     movq	%rdi, %rcx
     movq	%rcx, %rdx
-    popq	%rbx
-    .cfi_def_cfa_offset 16
-    popq	%r14
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 16, rbx, r14
     retq
 .LBB19_13:
     .cfi_def_cfa_offset 24
@@ -2556,10 +2543,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
     decq	%rdx
     jne	.LBB19_23
     movq	%rcx, %rdx
-    popq	%rbx
-    .cfi_def_cfa_offset 16
-    popq	%r14
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 16, rbx, r14
     retq
 .LBB19_26:
     .cfi_def_cfa_offset 24
@@ -2607,10 +2591,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher19prefilter_kind_sse2:
 .LBB19_36:
     xorl	%eax, %eax
     movq	%rcx, %rdx
-    popq	%rbx
-    .cfi_def_cfa_offset 16
-    popq	%r14
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 16, rbx, r14
     retq
 .LBB19_37:
     .cfi_def_cfa_offset 24
@@ -2681,18 +2662,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher22searcher_kind_one_byte:
     gas_rust_section _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter
 _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter:
     .cfi_startproc
-    pushq	%rbp
-    .cfi_def_cfa_offset 16
-    pushq	%r15
-    .cfi_def_cfa_offset 24
-    pushq	%r14
-    .cfi_def_cfa_offset 32
-    pushq	%r13
-    .cfi_def_cfa_offset 40
-    pushq	%r12
-    .cfi_def_cfa_offset 48
-    pushq	%rbx
-    .cfi_def_cfa_offset 56
+    gas_cfi_push 16, rbp, r15, r14, r13, r12, rbx
     subq	$88, %rsp
     .cfi_def_cfa_offset 144
     gas_cfi_offsets "%rbx, -56", "%r12, -48", "%r13, -40", "%r14, -32", "%r15, -24", "%rbp, -16"
@@ -3061,18 +3031,9 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     movq	%rbp, %rdx
     addq	$88, %rsp
     .cfi_def_cfa_offset 56
-    popq	%rbx
-    .cfi_def_cfa_offset 48
-    popq	%r12
-    .cfi_def_cfa_offset 40
-    popq	%r13
-    .cfi_def_cfa_offset 32
-    popq	%r14
-    .cfi_def_cfa_offset 24
-    popq	%r15
-    .cfi_def_cfa_offset 16
-    popq	%rbp
-    .cfi_def_cfa_offset 8
+    gas_cfi_pop 48, rbx, r12, r13, r14, r15, rbp
+.purgem gas_cfi_push
+.purgem gas_cfi_pop
     retq
 .LBB21_80:
     .cfi_def_cfa_offset 144
