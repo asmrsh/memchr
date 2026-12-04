@@ -47,7 +47,7 @@ pub unsafe extern "C" fn memchr_find3(p: *const u8, n: usize, a: u8, b: u8, c: u
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn memchr_substring(
+pub unsafe extern "C" fn memchr_find_substring(
     p: *const u8,
     n: usize,
     needle: *const u8,

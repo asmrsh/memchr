@@ -4,7 +4,8 @@ unsafe extern "C" {
     fn memchr_count(p: *const u8, n: usize, needle: u8) -> usize;
     fn memchr_find2(p: *const u8, n: usize, a: u8, b: u8) -> usize;
     fn memchr_find3(p: *const u8, n: usize, a: u8, b: u8, c: u8) -> usize;
-    fn memchr_substring(p: *const u8, n: usize, needle: *const u8, needle_len: usize) -> usize;
+    fn memchr_find_substring(p: *const u8, n: usize, needle: *const u8, needle_len: usize)
+    -> usize;
     fn memchr_find_avx2(p: *const u8, n: usize, needle: u8) -> usize;
 }
 
@@ -41,7 +42,7 @@ fn verify_memchr(data: &[u8]) {
             for len in [0, 1, 2, 3, 8, 16, 31, 32, 33, 64, 127] {
                 for start in [offset + n / 2, 5000] {
                     let needle = &data[start..start + len];
-                    let actual = unsafe { memchr_substring(ptr, n, needle.as_ptr(), len) };
+                    let actual = unsafe { memchr_find_substring(ptr, n, needle.as_ptr(), len) };
                     assert_eq!(actual, index(memchr::memmem::find(input, needle)));
                 }
             }
