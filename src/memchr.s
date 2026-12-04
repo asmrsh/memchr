@@ -171,9 +171,7 @@ _RNvXs_NtNtNtCs8uuN1nrGffB_4core4iter8adapters4takeINtB4_4TakeINtNtB6_9enumerate
 .globl memchr_count, memchr_find, memchr_find2, memchr_find3, memchr_find_avx2
 .globl memchr_find_substring, memchr_rfind
 
-    .section	.text.memchr_count,"ax",@progbits
-    .p2align	4
-    .type	memchr_count,@function
+    gas_rust_section memchr_count
 memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     testq	%rsi, %rsi
@@ -462,12 +460,10 @@ memchr_count: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     .cfi_restore %rbx
     retq
 .Lfunc_end3:
-    .size	memchr_count, .Lfunc_end3-memchr_count
+    gas_rust_size memchr_count, .Lfunc_end3
     .cfi_endproc
 
-    .section	.text.memchr_find,"ax",@progbits
-    .p2align	4
-    .type	memchr_find,@function
+    gas_rust_section memchr_find
 memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     movq	$-1, %rax
@@ -563,12 +559,10 @@ memchr_find: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r
     rep		bsfl	%eax, %edx
     mc_return_offset %rcx, %rdi, %rdx
 .Lfunc_end4:
-    .size	memchr_find, .Lfunc_end4-memchr_find
+    gas_rust_size memchr_find, .Lfunc_end4
     .cfi_endproc
 
-    .section	.text.memchr_find2,"ax",@progbits
-    .p2align	4
-    .type	memchr_find2,@function
+    gas_rust_section memchr_find2
 memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     movq	$-1, %rax
@@ -679,12 +673,10 @@ memchr_find2: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, 
     rep		bsfl	%eax, %r8d
     mc_return_offset %r8, %rdi, %rcx
 .Lfunc_end5:
-    .size	memchr_find2, .Lfunc_end5-memchr_find2
+    gas_rust_size memchr_find2, .Lfunc_end5
     .cfi_endproc
 
-    .section	.text.memchr_find3,"ax",@progbits
-    .p2align	4
-    .type	memchr_find3,@function
+    gas_rust_section memchr_find3
 memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     movq	$-1, %rax
@@ -812,12 +804,10 @@ memchr_find3: # asmr-api: in: rdi, rsi, rdx, rcx, r8 | clobber: rax, rcx, rdx, r
     rep		bsfl	%eax, %r9d
     mc_return_offset %r9, %rdi, %rcx
 .Lfunc_end6:
-    .size	memchr_find3, .Lfunc_end6-memchr_find3
+    gas_rust_size memchr_find3, .Lfunc_end6
     .cfi_endproc
 
-    .section	.text.memchr_find_avx2,"ax",@progbits
-    .p2align	4
-    .type	memchr_find_avx2,@function
+    gas_rust_section memchr_find_avx2
 memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     movq	$-1, %rax
@@ -993,7 +983,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     vzeroupper
     retq
 .Lfunc_end7:
-    .size	memchr_find_avx2, .Lfunc_end7-memchr_find_avx2
+    gas_rust_size memchr_find_avx2, .Lfunc_end7
     .cfi_endproc
 
     .section	.rodata.cst16,"aM",@progbits,16
@@ -1010,9 +1000,7 @@ memchr_find_avx2: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, r
     .p2align	2, 0x0
 .LCPI8_3:
     .long	1
-    .section	.text.memchr_find_substring,"ax",@progbits
-    .p2align	4
-    .type	memchr_find_substring,@function
+    gas_rust_section memchr_find_substring
 memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     pushq	%rbp
@@ -1613,12 +1601,10 @@ memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, r
     movq	%rcx, %rsi
     callq	.Lrust_panicking_panic_bounds_check
 .Lfunc_end8:
-    .size	memchr_find_substring, .Lfunc_end8-memchr_find_substring
+    gas_rust_size memchr_find_substring, .Lfunc_end8
     .cfi_endproc
 
-    .section	.text.memchr_rfind,"ax",@progbits
-    .p2align	4
-    .type	memchr_rfind,@function
+    gas_rust_section memchr_rfind
 memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, r8, r9, r10, r11, xmm0-xmm15 | ret: rax
     .cfi_startproc
     movq	$-1, %rax
@@ -1727,7 +1713,7 @@ memchr_rfind: # asmr-api: in: rdi, rsi, rdx | clobber: rax, rcx, rdx, rsi, rdi, 
     decq	%rsi
     jmp	.LBB9_24
 .Lfunc_end9:
-    .size	memchr_rfind, .Lfunc_end9-memchr_rfind
+    gas_rust_size memchr_rfind, .Lfunc_end9
     .cfi_endproc
 
     gas_rust_section _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner, none, .text.unlikely
