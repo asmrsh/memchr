@@ -82,6 +82,7 @@ def main() -> None:
              "--only-rule", "mc_return_offset", "--only-rule", "mc_next64"],
             check=True,
         )
+        subprocess.run([*command, "--rust-call-aliases", "--only-rule", "rust_call_aliases"], check=True)
         candidate.replace(destination)
 
 

@@ -1159,7 +1159,7 @@ memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, r
     movq	%rcx, %rdx
     movq	%rcx, %r13
     movq	%rax, 24(%rsp)
-    callq	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw
+    callq	.Lrust_rabinkarp_is_equal_raw
     movq	8(%rsp), %rsi
     movq	%r12, %rdx
     movq	%r13, %rcx
@@ -1624,17 +1624,17 @@ memchr_find_substring: # asmr-api: in: rdi, rsi, rdx, rcx | clobber: rax, rcx, r
     xorl	%edi, %edi
     movq	%rax, %rsi
     movq	%r8, %rdx
-    callq	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail
+    callq	.Lrust_index_slice_index_fail
 .LBB8_104:
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    callq	.Lrust_panicking_panic_fmt
 .LBB8_105:
     movq	%rax, %rdi
     movq	%rcx, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .LBB8_106:
     movq	%r8, %rdi
     movq	%rcx, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .Lfunc_end8:
     .size	memchr_find_substring, .Lfunc_end8-memchr_find_substring
     .cfi_endproc
@@ -1763,7 +1763,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner:
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp0:
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    callq	.Lrust_panicking_panic_fmt
 .Ltmp1:
 .Lfunc_end10:
     .size	_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner, .Lfunc_end10-_RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner
@@ -1772,6 +1772,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking19assert_failed_inner:
     .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt,"ax",@progbits
     .p2align	4
     .type	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt,@function
+.Lrust_panicking_panic_fmt:
 _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt:
     .cfi_startproc
     #APP
@@ -1788,6 +1789,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt:
     .section	.text.unlikely._RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail,"ax",@progbits
     .p2align	4
     .type	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail,@function
+.Lrust_index_slice_index_fail:
 _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
     .cfi_startproc
     pushq	%rbp
@@ -1796,7 +1798,7 @@ _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp3:
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    callq	.Lrust_panicking_panic_fmt
 .Ltmp4:
 .Lfunc_end12:
     .size	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail, .Lfunc_end12-_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail
@@ -1804,6 +1806,7 @@ _RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail:
 
     .section	.text.unlikely._RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check,"ax",@progbits
     .type	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check,@function
+.Lrust_panicking_panic_bounds_check:
 _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
     .cfi_startproc
     pushq	%rbp
@@ -1812,7 +1815,7 @@ _RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check:
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp5:
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    callq	.Lrust_panicking_panic_fmt
 .Ltmp6:
 .Lfunc_end13:
     .size	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check, .Lfunc_end13-_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
@@ -1829,7 +1832,7 @@ _RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed:
     movq	%rsp, %rbp
     .cfi_def_cfa_register %rbp
 .Ltmp7:
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt
+    callq	.Lrust_panicking_panic_fmt
 .Ltmp8:
 .Lfunc_end14:
     .size	_RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed, .Lfunc_end14-_RNvNtCs8uuN1nrGffB_4core6result13unwrap_failed
@@ -2068,6 +2071,7 @@ _RNvNvNtNtNtCsiGABfeBScXJ_6memchr4arch6x86_646memchr10memchr_raw9find_sse2:
     .section	.text.unlikely._RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw,"ax",@progbits
     .p2align	4
     .type	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw,@function
+.Lrust_rabinkarp_is_equal_raw:
 _RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw:
     .cfi_startproc
     cmpq	$4, %rdx
@@ -2272,7 +2276,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher18searcher_kind_sse2:
     movq	%r8, %r15
     movq	%rcx, %r13
     movq	%rax, 16(%rsp)
-    callq	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw
+    callq	.Lrust_rabinkarp_is_equal_raw
     movq	%r13, %rcx
     movq	%r15, %r8
     movq	%r12, %r9
@@ -2812,7 +2816,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     movq	%r8, %rsi
     movq	%r15, %rdx
     movq	%r8, 16(%rsp)
-    callq	_RNvNtNtNtCsiGABfeBScXJ_6memchr4arch3all9rabinkarp12is_equal_raw
+    callq	.Lrust_rabinkarp_is_equal_raw
     movq	16(%rsp), %r8
     testb	%al, %al
     jne	.LBB21_9
@@ -3120,7 +3124,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     movq	%rbp, %rdi
     movq	%rbx, %rsi
     movq	%rbx, %rdx
-    callq	_RNvNtNtCs8uuN1nrGffB_4core5slice5index16slice_index_fail
+    callq	.Lrust_index_slice_index_fail
 .LBB21_9:
     subq	40(%rsp), %rbp
 .LBB21_10:
@@ -3151,16 +3155,16 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
 .LBB21_81:
     movq	%rax, %rdi
     movq	%rbx, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .LBB21_82:
     movq	%rcx, %rdi
     movq	%rbx, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .LBB21_83:
     movq	%rax, %rdi
 .LBB21_84:
     movq	%r15, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .LBB21_85:
     addq	%rbp, %r9
     cmpq	%r9, %rbx
@@ -3168,7 +3172,7 @@ _RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefil
     movq	%r9, %rdi
 .LBB21_86:
     movq	%rbx, %rsi
-    callq	_RNvNtCs8uuN1nrGffB_4core9panicking18panic_bounds_check
+    callq	.Lrust_panicking_panic_bounds_check
 .Lfunc_end21:
     .size	_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter, .Lfunc_end21-_RNvNtNtCsiGABfeBScXJ_6memchr6memmem8searcher36searcher_kind_two_way_with_prefilter
     .cfi_endproc
